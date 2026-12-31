@@ -10,12 +10,12 @@ Churn rate in the file is **26.5%** (1,869 of 7,043 customers left). At an avera
 | --- | --- |
 | How much churn is there? | 26.5% of customers, $139,131 a month |
 | Which contract type leaves? | Month-to-month 42.7%, one year 11.3%, two year 2.8% |
-| Does time on the books help? | No. Customers in their first 6 months churn at 52.9%, those past 4 years at 9.5% |
+| Does time on the books help? | Yes. Customers in their first 6 months churn at 52.9%, those past 4 years at 9.5% |
 | Which service group leaves? | Fiber optic 41.9% against DSL 19.0% and no internet 7.4% |
 | Does how they pay matter? | Electronic check 45.3%, the other methods 15.2-19.1% |
 | Can churn be predicted? | Yes, at AUC 0.845 on held-out customers |
 | Which customers should be called? | The top 20% by predicted risk hold 50.3% of all churners |
-| What is retention worth? | $74,927 net on 352 contacted, $18,330 more than calling the same number at random |
+| What is retention worth? | $39,920 net on 353 contacted, $37,866 more than calling the same number at random |
 
 ## Who is at risk
 
@@ -31,7 +31,7 @@ Month-to-month customers are 55.0% of the base but 88.6% of everyone who left.
 
 Churn by internet service and by payment method is in `charts/chart_03_internet.png` and `charts/chart_04_payment.png`. Fiber optic customers churn at 41.9% and electronic-check payers at 45.3%.
 
-The worst combination that still has enough customers to trust (200+) is month-to-month / fiber optic / electronic check: **1,307 customers, 60.4% churn, $68,825 of monthly revenue lost.** That single group is 18.6% of the file. All ten segments are in `output/segments.csv`.
+The worst combination that still has enough customers to trust (200+) is month-to-month / fiber optic / electronic check: **1,307 customers, 60.4% churn, $68,282 of monthly revenue lost.** That single group is 18.6% of the file. All ten segments are in `output/segments.csv`.
 
 ## The model
 
@@ -46,26 +46,30 @@ Logistic regression on 14 features: tenure in months, monthly charge, total char
 
 The top decile churns at 72.9% against a base rate of 26.5%. The top two deciles hold 50.3% of all churners, which is the reason a targeted campaign beats a blanket one.
 
-What drives the score is in `charts/chart_06_coefficients.png`. The largest moves are a two-year contract (odds ratio 0.28) and tenure in months (0.29), then no internet service (0.32) and fiber optic internet (2.40). Odds ratios are not causal: fiber optic customers churn more partly because fiber is sold with month-to-month terms, and the model cannot separate the two.
+What drives the score is in `charts/chart_06_coefficients.png`. The largest moves are a two-year contract (odds ratio 0.28) and tenure in months (0.29), then no internet service (0.32) and fiber optic internet (2.40). The numeric columns are standardised before the fit, so each numeric odds ratio is per one standard deviation, not per unit: tenure in months at 0.29 is per 24.6 months, and total charges to date is per $2,285.
+
+Odds ratios are not causal: fiber optic customers churn more partly because fiber is sold with month-to-month terms, and the model cannot separate the two.
 
 ## The money
 
 ![Value of targeting against calling at random](charts/chart_08_money.png)
 
-A retention offer of **1 month free** costs the monthly charge of every customer contacted. A saved customer stays **12 months** and **30%** of the ones contacted accept. Revenue is counted as margin, which flatters the result; a real gross margin would cut it.
+A retention offer of **1 month free** costs the monthly charge of every customer contacted. Only the customers who would have left can be saved, so the kept revenue is counted on those rows alone: a saved customer stays **12 months** and **30%** of the at-risk ones contacted accept. Revenue is counted as margin, which flatters the result; a real gross margin would cut it.
 
 | | Model list | Same-size random list |
 | --- | --- | --- |
-| Customers contacted | 352 | 352 |
-| Monthly revenue at risk | $28,818 | $21,768 |
-| Campaign cost | $28,818 | $21,768 |
-| Churners caught | 234 | 94 |
-| Revenue kept over 12 months | $103,745 | $78,364 |
-| Net value | **$74,927** | $56,596 |
+| Customers contacted | 353 | 353 |
+| Monthly revenue at risk | $28,892 | $21,838 |
+| Churners in the list | 235 | 94 |
+| Monthly revenue they would take | $19,114 | $6,637 |
+| Campaign cost | $28,892 | $21,838 |
+| Revenue kept over 12 months | $68,812 | $23,892 |
+| Net value | **$39,920** | $2,054 |
+| Return per dollar spent | 1.38x | 0.09x |
 
-The model list keeps **$18,330** more than the random list of the same size, because it catches 50.1% of the churners instead of 20.1%.
+The model list keeps **$37,866** more than the random list of the same size, because it catches 50.3% of the churners instead of 20.1%.
 
-The campaign breaks even at **an 8.3% success rate**, which is one month of revenue over a 12-month horizon. Anything above that is profit. That threshold is the number to argue about: at a 10% success rate the campaign still pays, at 5% it does not.
+The break-even line is the number to argue about. The model's list pays for itself at **12.6% acceptance** and the random list needs **27.4%**; the assumption used here is 30%, and at that rate the model's list earns $39,920 while the random list earns $2,054.
 
 ## What this does not tell you
 
@@ -77,7 +81,9 @@ The campaign breaks even at **an 8.3% success rate**, which is one month of reve
 - The 30% success rate, the
   12-month horizon and the
   1-month offer are assumptions, not measurements. They are
-  set in `value.py` and every figure above moves with them.
+  set in `value.py` and every figure above moves with them. The saved revenue is
+  counted only on the customers who actually left, and the offer is paid for every
+  customer contacted.
 - Odds ratios describe association inside this file. They are not the effect of
   changing a customer's contract.
 
