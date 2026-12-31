@@ -1,0 +1,19 @@
+feature,coefficient,odds_ratio
+Contract_Two year,-1.2579675589179502,0.28
+tenure_months,-1.2423651500976027,0.29
+InternetService_No,-1.1348569204002923,0.32
+InternetService_Fiber optic,0.8762383582468048,2.4
+Contract_One year,-0.6778978900113857,0.51
+total_charges,0.5426123373843532,1.72
+PaperlessBilling_Yes,0.421359207945662,1.52
+OnlineSecurity_Yes,-0.41397936138984665,0.66
+StreamingTV_Yes,0.3825020605178065,1.47
+PaymentMethod_Electronic check,0.37939028219529775,1.46
+TechSupport_Yes,-0.3447738334027882,0.71
+MultipleLines_Yes,0.27488315597801155,1.32
+Dependents_Yes,-0.2373750185193668,0.79
+monthly_charges,-0.22694505190501738,0.8
+senior_Yes,0.19946186606763708,1.22
+PaymentMethod_Mailed check,0.080162810855551,1.08
+PaymentMethod_Credit card (automatic),-0.029109868500513822,0.97
+Partner_Yes,-0.0037434485763696685,1.0
