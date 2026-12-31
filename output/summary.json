@@ -105,6 +105,11 @@
       "recall": 0.503,
       "share_targeted_pct": 20.0
     },
+    "numeric_sd": {
+      "tenure_months": 24.6,
+      "monthly_charges": 30.2,
+      "total_charges": 2285.2
+    },
     "top_decile_churn_rate_pct": 72.9,
     "top_two_deciles_capture_pct": 50.3
   },
@@ -229,8 +234,8 @@
       "customers": 1307,
       "churners": 789,
       "monthly_revenue": 113948.1,
-      "churn_rate_pct": 60.4,
-      "monthly_revenue_lost": 68825.0
+      "monthly_revenue_lost": 68282.0,
+      "churn_rate_pct": 60.4
     },
     {
       "Contract": "Month-to-month",
@@ -239,8 +244,8 @@
       "customers": 201,
       "churners": 102,
       "monthly_revenue": 16600.15,
-      "churn_rate_pct": 50.7,
-      "monthly_revenue_lost": 8416.0
+      "monthly_revenue_lost": 8407.0,
+      "churn_rate_pct": 50.7
     },
     {
       "Contract": "Month-to-month",
@@ -249,8 +254,8 @@
       "customers": 327,
       "churners": 149,
       "monthly_revenue": 28859.0,
-      "churn_rate_pct": 45.6,
-      "monthly_revenue_lost": 13160.0
+      "monthly_revenue_lost": 13062.0,
+      "churn_rate_pct": 45.6
     },
     {
       "Contract": "Month-to-month",
@@ -259,8 +264,8 @@
       "customers": 293,
       "churners": 122,
       "monthly_revenue": 25773.85,
-      "churn_rate_pct": 41.6,
-      "monthly_revenue_lost": 10722.0
+      "monthly_revenue_lost": 10731.0,
+      "churn_rate_pct": 41.6
     },
     {
       "Contract": "Month-to-month",
@@ -269,8 +274,8 @@
       "customers": 474,
       "churners": 192,
       "monthly_revenue": 23342.45,
-      "churn_rate_pct": 40.5,
-      "monthly_revenue_lost": 9454.0
+      "monthly_revenue_lost": 8776.0,
+      "churn_rate_pct": 40.5
     },
     {
       "Contract": "Month-to-month",
@@ -279,8 +284,8 @@
       "customers": 367,
       "churners": 113,
       "monthly_revenue": 17924.1,
-      "churn_rate_pct": 30.8,
-      "monthly_revenue_lost": 5521.0
+      "monthly_revenue_lost": 5292.0,
+      "churn_rate_pct": 30.8
     },
     {
       "Contract": "Month-to-month",
@@ -289,8 +294,8 @@
       "customers": 325,
       "churners": 67,
       "monthly_revenue": 6598.45,
-      "churn_rate_pct": 20.6,
-      "monthly_revenue_lost": 1359.0
+      "monthly_revenue_lost": 1345.0,
+      "churn_rate_pct": 20.6
     },
     {
       "Contract": "Two year",
@@ -299,8 +304,8 @@
       "customers": 237,
       "churners": 5,
       "monthly_revenue": 17184.1,
-      "churn_rate_pct": 2.1,
-      "monthly_revenue_lost": 361.0
+      "monthly_revenue_lost": 362.0,
+      "churn_rate_pct": 2.1
     },
     {
       "Contract": "Two year",
@@ -309,8 +314,8 @@
       "customers": 224,
       "churners": 3,
       "monthly_revenue": 15810.35,
-      "churn_rate_pct": 1.3,
-      "monthly_revenue_lost": 206.0
+      "monthly_revenue_lost": 213.0,
+      "churn_rate_pct": 1.3
     },
     {
       "Contract": "Two year",
@@ -319,8 +324,8 @@
       "customers": 252,
       "churners": 2,
       "monthly_revenue": 5387.45,
-      "churn_rate_pct": 0.8,
-      "monthly_revenue_lost": 43.0
+      "monthly_revenue_lost": 44.0,
+      "churn_rate_pct": 0.8
     }
   ],
   "segment_min_customers": 200,
@@ -473,33 +478,39 @@
     "customers_in_sample": 1761,
     "churners_in_sample": 467,
     "targeted": {
-      "customers": 352,
-      "monthly_revenue_at_risk": 28817.95,
-      "average_monthly_charge": 81.87,
-      "campaign_cost": 28817.95,
-      "expected_revenue_kept": 103744.62,
-      "net_value": 74926.67,
-      "return_per_dollar": 2.6
+      "customers": 353,
+      "churners": 235,
+      "monthly_revenue_at_risk": 28892.35,
+      "average_monthly_charge": 81.85,
+      "churner_monthly_revenue": 19114.5,
+      "campaign_cost": 28892.35,
+      "expected_revenue_kept": 68812.2,
+      "net_value": 39919.85,
+      "return_per_dollar": 1.38,
+      "break_even_success_rate_pct": 12.6
     },
     "random": {
-      "customers": 352,
-      "monthly_revenue_at_risk": 21767.85,
-      "average_monthly_charge": 61.84,
-      "campaign_cost": 21767.85,
-      "expected_revenue_kept": 78364.26,
-      "net_value": 56596.41,
-      "return_per_dollar": 2.6
+      "customers": 353,
+      "churners": 94,
+      "monthly_revenue_at_risk": 21837.55,
+      "average_monthly_charge": 61.86,
+      "churner_monthly_revenue": 6636.6,
+      "campaign_cost": 21837.55,
+      "expected_revenue_kept": 23891.76,
+      "net_value": 2054.21,
+      "return_per_dollar": 0.09,
+      "break_even_success_rate_pct": 27.4
     },
-    "churners_caught_targeted": 234,
+    "churners_caught_targeted": 235,
     "churners_caught_random": 94,
-    "capture_targeted_pct": 50.1,
+    "capture_targeted_pct": 50.3,
     "capture_random_pct": 20.1,
-    "net_gain_vs_random": 18330.26,
+    "net_gain_vs_random": 37865.64,
     "assumptions": {
       "offer_months": 1.0,
       "horizon_months": 12.0,
       "success_rate": 0.3,
-      "break_even_success_rate_pct": 8.3,
+      "break_even_success_rate_one_customer_pct": 8.3,
       "revenue_used_as_margin": true
     }
   }
