@@ -20,6 +20,15 @@ def d(x, places=1):
     return f"{x:,.{places}f}"
 
 
+def money_sd(coefs, feature, sds):
+    key = {"total_charges": "total_charges", "monthly_charges": "monthly_charges"}[feature]
+    return f"${sds[key]:,.0f}"
+
+
+def word_sign(x):
+    return f"loses ${abs(x):,.0f}" if x < 0 else f"earns ${x:,.0f}"
+
+
 def row(*cells):
     return "| " + " | ".join(str(x) for x in cells) + " |"
 
@@ -71,7 +80,7 @@ of revenue lost every month**, on a book of ${n(k['monthly_revenue'])}.
 | --- | --- |
 | How much churn is there? | {d(k['churn_rate_pct'])}% of customers, ${n(k['revenue_lost_per_month'])} a month |
 | Which contract type leaves? | Month-to-month {d(contract['Month-to-month']['churn_rate_pct'])}%, one year {d(contract['One year']['churn_rate_pct'])}%, two year {d(contract['Two year']['churn_rate_pct'])}% |
-| Does time on the books help? | No. Customers in their first 6 months churn at {d(tenure['0-6']['churn_rate_pct'])}%, those past 4 years at {d(tenure['49-72']['churn_rate_pct'])}% |
+| Does time on the books help? | Yes. Customers in their first 6 months churn at {d(tenure['0-6']['churn_rate_pct'])}%, those past 4 years at {d(tenure['49-72']['churn_rate_pct'])}% |
 | Which service group leaves? | Fiber optic {d(internet['Fiber optic']['churn_rate_pct'])}% against DSL {d(internet['DSL']['churn_rate_pct'])}% and no internet {d(internet['No']['churn_rate_pct'])}% |
 | Does how they pay matter? | Electronic check {d(payment['Electronic check']['churn_rate_pct'])}%, the other methods {d(min(x['churn_rate_pct'] for x in other_methods))}-{d(max(x['churn_rate_pct'] for x in other_methods))}% |
 | Can churn be predicted? | Yes, at AUC {d(m['auc_holdout'], 3)} on held-out customers |
@@ -137,37 +146,45 @@ moves are {names[S['coefficients'][0]['feature']]} (odds ratio
 {names[S['coefficients'][1]['feature']]} ({d(S['coefficients'][1]['odds_ratio'], 2)}),
 then {names[S['coefficients'][2]['feature']]} ({d(S['coefficients'][2]['odds_ratio'], 2)})
 and {names[S['coefficients'][3]['feature']]} ({d(S['coefficients'][3]['odds_ratio'], 2)}).
-Odds ratios are not causal: fiber optic customers churn more partly because
-fiber is sold with month-to-month terms, and the model cannot separate the two.
+The numeric columns are standardised before the fit, so each numeric odds ratio is
+per one standard deviation, not per unit: {names['tenure_months']} at
+{d(S['coefficients'][1]['odds_ratio'], 2)} is per {d(m['numeric_sd']['tenure_months'])} months,
+and {names['total_charges']} is per {money_sd(S['coefficients'], 'total_charges', m['numeric_sd'])}.
+
+Odds ratios are not causal: fiber optic customers churn more partly because fiber is
+sold with month-to-month terms, and the model cannot separate the two.
 
 ## The money
 
 ![Value of targeting against calling at random](charts/chart_08_money.png)
 
-A retention offer of **{a['offer_months']:g} month free** costs the monthly
-charge of every customer contacted. A saved customer stays
-**{a['horizon_months']:g} months** and **{a['success_rate'] * 100:.0f}%** of the
-ones contacted accept. Revenue is counted as margin, which flatters the result;
-a real gross margin would cut it.
+A retention offer of **{a['offer_months']:g} month free** costs the monthly charge of
+every customer contacted. Only the customers who would have left can be saved, so the
+kept revenue is counted on those rows alone: a saved customer stays
+**{a['horizon_months']:g} months** and **{a['success_rate'] * 100:.0f}%** of the at-risk
+ones contacted accept. Revenue is counted as margin, which flatters the result; a real
+gross margin would cut it.
 
 | | Model list | Same-size random list |
 | --- | --- | --- |
 | Customers contacted | {n(t['customers'])} | {n(r['customers'])} |
 | Monthly revenue at risk | ${n(t['monthly_revenue_at_risk'])} | ${n(r['monthly_revenue_at_risk'])} |
+| Churners in the list | {n(t['churners'])} | {n(r['churners'])} |
+| Monthly revenue they would take | ${n(t['churner_monthly_revenue'])} | ${n(r['churner_monthly_revenue'])} |
 | Campaign cost | ${n(t['campaign_cost'])} | ${n(r['campaign_cost'])} |
-| Churners caught | {n(c['churners_caught_targeted'])} | {n(c['churners_caught_random'])} |
 | Revenue kept over {a['horizon_months']:g} months | ${n(t['expected_revenue_kept'])} | ${n(r['expected_revenue_kept'])} |
 | Net value | **${n(t['net_value'])}** | ${n(r['net_value'])} |
+| Return per dollar spent | {d(t['return_per_dollar'], 2)}x | {d(r['return_per_dollar'], 2)}x |
 
 The model list keeps **${n(c['net_gain_vs_random'])}** more than the random list
 of the same size, because it catches {d(c['capture_targeted_pct'])}% of the
 churners instead of {d(c['capture_random_pct'])}%.
 
-The campaign breaks even at **an {d(a['break_even_success_rate_pct'])}% success
-rate**, which is one month of revenue over a
-{a['horizon_months']:g}-month horizon. Anything above that is profit. That
-threshold is the number to argue about: at a 10% success rate the campaign still
-pays, at 5% it does not.
+The break-even line is the number to argue about. The model's list pays for itself
+at **{d(t['break_even_success_rate_pct'])}% acceptance** and the random list needs
+**{d(r['break_even_success_rate_pct'])}%**; the assumption used here is
+{a['success_rate'] * 100:.0f}%, and at that rate the model's list {word_sign(t['net_value'])}
+while the random list {word_sign(r['net_value'])}.
 
 ## What this does not tell you
 
@@ -179,7 +196,9 @@ pays, at 5% it does not.
 - The {a['success_rate'] * 100:.0f}% success rate, the
   {a['horizon_months']:g}-month horizon and the
   {a['offer_months']:g}-month offer are assumptions, not measurements. They are
-  set in `value.py` and every figure above moves with them.
+  set in `value.py` and every figure above moves with them. The saved revenue is
+  counted only on the customers who actually left, and the offer is paid for every
+  customer contacted.
 - Odds ratios describe association inside this file. They are not the effect of
   changing a customer's contract.
 
