@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Customer churn: who leaves, and what retention is worth</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 16mm 16mm; }
+body { font-family: "Source Serif 4", "Charter", "DejaVu Serif", Georgia, serif;
+       font-size: 10.2pt; line-height: 1.44; color: #1f2a37; }
+h1 { font-size: 20pt; line-height: 1.18; margin: 0 0 6px 0; }
+h2 { font-size: 13.5pt; margin: 20px 0 7px 0; page-break-after: avoid; border-bottom: 2px solid #B8860B; padding-bottom: 4px; }
+h3 { font-size: 11pt; margin: 13px 0 5px 0; page-break-after: avoid; }
+p { margin: 0 0 8px 0; }
+.kicker { letter-spacing: 2px; text-transform: uppercase; font-size: 8.5pt; color: #B8860B; font-weight: bold; }
+.sub { color: #4b5563; font-size: 11pt; }
+.rule { height: 3px; background: #B8860B; width: 90px; margin: 12px 0 14px 0; }
+dl { display: grid; grid-template-columns: 130px 1fr; gap: 2px 12px; font-size: 9pt; margin-top: 12px; }
+dt { color: #6b7280; }
+dd { margin: 0; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 10px 0; font-size: 9pt; }
+thead { display: table-header-group; }
+th { text-align: left; background: #f3f0e6; padding: 5px 8px; border-bottom: 1px solid #d8d2c0; }
+td { padding: 4px 8px; border-bottom: 1px solid #eee; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr { page-break-inside: avoid; }
+figure { margin: 9px 0 11px 0; page-break-inside: avoid; }
+figure img { width: 100%; }
+figure.half img { width: 62%; display: block; margin: 0 auto; }
+figure.wide img { width: 86%; display: block; margin: 0 auto; }
+figcaption { font-size: 8.5pt; color: #6b7280; margin-top: 4px; }
+.kpi { display: flex; gap: 10px; margin: 11px 0 2px 0; }
+.kpi div { flex: 1; border-top: 3px solid #B8860B; padding-top: 6px; }
+.kpi b { display: block; font-size: 16pt; }
+.kpi span { font-size: 8.5pt; color: #6b7280; }
+ul { margin: 6px 0 10px 18px; padding: 0; }
+li { margin-bottom: 5px; }
+.note { background: #f7f5ee; border-left: 3px solid #B8860B; padding: 9px 12px; font-size: 9.5pt; margin: 12px 0; }
+.meta { font-size: 8.5pt; color: #6b7280; }
+.pagebreak { page-break-after: always; }
+.url { color: #1f4e79; display: block; font-family: monospace; font-size: 8.5pt; }
+</style></head><body>
+
+<div class="kicker">Portfolio project 4 &middot; customer analytics</div>
+<h1>Customer churn: who leaves, and what retention is worth</h1>
+<div class="sub">7,043 telecom customers, one question: if we can only call
+some of them, who do we call, and what does the call earn back?</div>
+<div class="rule"></div>
+
+<div class="kpi">
+  <div><b>7,043</b><span>customers in the file</span></div>
+  <div><b>26.5%</b><span>churned</span></div>
+  <div><b>$139,131</b><span>monthly revenue lost with them</span></div>
+  <div><b>0.845</b><span>model AUC on held-out customers</span></div>
+</div>
+
+<dl>
+  <dt>Source</dt><dd>Telco Customer Churn (IBM sample)<span class="url">https://github.com/IBM/telco-customer-churn-on-icp4d</span></dd>
+  <dt>Size</dt><dd>7,043 customers, 21 columns, one row per customer</dd>
+  <dt>Target</dt><dd>did the customer leave in the last month, yes or no</dd>
+  <dt>Tools</dt><dd>Python, pandas, scikit-learn, matplotlib</dd>
+</dl>
+
+<h2>1. The question and the data</h2>
+<p>A telecom has a customer file and a retention budget that covers a fraction of
+its base. The file says who has already left. The useful question is the one the
+file does not answer directly: which current customers are about to leave, and
+whether an offer aimed at them pays for itself.</p>
+<p>The dataset is the public Telco Customer Churn sample: 7,043 customers,
+their contract, the services they subscribe to, what they pay, how long they
+have stayed, and whether they left. It is small and it is clean, which makes it
+a fair place to show the whole path from a messy column to a money figure.</p>
+<p>11 customers have no total charges because they
+have been there less than a month, and the same 11 rows show
+zero months of tenure. Those rows stay in the analysis; the model fills the
+missing charge with the median of the column. Dropping 11
+new customers to keep a tidy file would hide the group with the highest churn in
+the dataset, 52.9% in the first six months.</p>
+
+<h3>What cleaning changed</h3>
+<table><thead><tr><th>Check</th><th>Raw file</th><th>After cleaning</th></tr></thead>
+<tbody><tr><td>Rows</td><td>7,043</td><td>7,043</td></tr><tr><td>Columns</td><td>21</td><td>27</td></tr><tr><td>Duplicate customer IDs</td><td>0</td><td>0</td></tr><tr><td>TotalCharges stored as text</td><td>yes</td><td>no, numeric with 11 blanks kept as missing</td></tr><tr><td>TotalCharges blanks</td><td>11</td><td>11 (kept, tenure 0)</td></tr><tr><td>Rows whose total is below one month</td><td>-</td><td>0</td></tr><tr><td>Service columns with a third value</td><td>9</td><td>0, folded into No; InternetService keeps the difference</td></tr><tr><td>Yes/no columns coded differently</td><td>SeniorCitizen 0/1</td><td>all Yes/No</td></tr></tbody></table>
+
+<h2>2. Who leaves</h2>
+<p>Churn is not spread evenly. Three columns separate customers far more than the
+rest, and each one is something the business controls.</p>
+
+<h3>Contract</h3>
+<p>42.7% of month-to-month customers left, against
+2.8% on a two-year contract. Month-to-month customers are
+55.0% of the base, so the group with the least
+commitment is also the largest.</p>
+<table><thead><tr><th>Contract</th><th class="num">Customers</th><th class="num">Churned</th>
+<th class="num">Churn rate</th><th class="num">Share of base</th></tr></thead>
+<tbody><tr><td>Month-to-month</td><td class="num">3,875</td><td class="num">1,655</td><td class="num">42.7%</td><td class="num">55.0%</td></tr><tr><td>One year</td><td class="num">1,473</td><td class="num">166</td><td class="num">11.3%</td><td class="num">20.9%</td></tr><tr><td>Two year</td><td class="num">1,695</td><td class="num">48</td><td class="num">2.8%</td><td class="num">24.1%</td></tr></tbody></table>
+<figure class=""><img src="../charts/chart_01_contract.png" alt="chart_01_contract.png"><figcaption>Figure 1: Churn rate by contract type, against the 26.5% average for all customers.</figcaption></figure>
+
+<h3>Time with the company</h3>
+<p>52.9% of customers in their first six months left,
+against 9.5% of those past four years. The risk sits in the
+first year and falls from there.</p>
+<table><thead><tr><th>Tenure</th><th class="num">Customers</th><th class="num">Churned</th>
+<th class="num">Churn rate</th></tr></thead><tbody><tr><td>0-6 months</td><td class="num">1,481</td><td class="num">784</td><td class="num">52.9%</td></tr><tr><td>7-12 months</td><td class="num">705</td><td class="num">253</td><td class="num">35.9%</td></tr><tr><td>13-24 months</td><td class="num">1,024</td><td class="num">294</td><td class="num">28.7%</td></tr><tr><td>25-48 months</td><td class="num">1,594</td><td class="num">325</td><td class="num">20.4%</td></tr><tr><td>49-72 months</td><td class="num">2,239</td><td class="num">213</td><td class="num">9.5%</td></tr></tbody></table>
+<figure class=""><img src="../charts/chart_02_tenure.png" alt="chart_02_tenure.png"><figcaption>Figure 2: Churn rate by months as a customer.</figcaption></figure>
+
+<h3>Service and payment</h3>
+<p>Fiber customers leave at 41.9% and customers with no
+internet product at 7.4%. Electronic check payers
+leave at 45.3%; customers on automatic credit card
+payment leave at 15.2%. Both gaps are large enough to
+act on, and one of them is a billing setup rather than a product.</p>
+<table><thead><tr><th>Internet service</th><th class="num">Customers</th><th class="num">Churned</th>
+<th class="num">Churn rate</th></tr></thead><tbody><tr><td>Fiber optic</td><td class="num">3,096</td><td class="num">1,297</td><td class="num">41.9%</td></tr><tr><td>DSL</td><td class="num">2,421</td><td class="num">459</td><td class="num">19.0%</td></tr><tr><td>No</td><td class="num">1,526</td><td class="num">113</td><td class="num">7.4%</td></tr></tbody></table>
+<figure class=""><img src="../charts/chart_03_internet.png" alt="chart_03_internet.png"><figcaption>Figure 3: Churn rate by internet service.</figcaption></figure>
+<table><thead><tr><th>Payment method</th><th class="num">Customers</th><th class="num">Churned</th>
+<th class="num">Churn rate</th></tr></thead><tbody><tr><td>Electronic check</td><td class="num">2,365</td><td class="num">1,071</td><td class="num">45.3%</td></tr><tr><td>Mailed check</td><td class="num">1,612</td><td class="num">308</td><td class="num">19.1%</td></tr><tr><td>Bank transfer (automatic)</td><td class="num">1,544</td><td class="num">258</td><td class="num">16.7%</td></tr><tr><td>Credit card (automatic)</td><td class="num">1,522</td><td class="num">232</td><td class="num">15.2%</td></tr></tbody></table>
+<figure class=""><img src="../charts/chart_04_payment.png" alt="chart_04_payment.png"><figcaption>Figure 4: Churn rate by payment method.</figcaption></figure>
+
+<h3>The three together</h3>
+<p>Read one column at a time and the effect looks modest. Combined, the segments
+separate almost completely: month-to-month, fiber optic,
+electronic check holds 1,307 customers and
+60.4% of them left, while
+two year, no,
+mailed check holds 252 and
+0.8% left. Segments under
+200 customers are left out of the table so a handful of rows
+cannot look like a finding.</p>
+<table><thead><tr><th>Contract, internet, payment</th><th class="num">Customers</th><th class="num">Churned</th>
+<th class="num">Churn rate</th><th class="num">Monthly revenue lost</th></tr></thead>
+<tbody><tr><td>Month-to-month, Fiber optic, Electronic check</td><td class="num">1,307</td><td class="num">789</td><td class="num">60.4%</td><td class="num">$68,825</td></tr><tr><td>Month-to-month, Fiber optic, Mailed check</td><td class="num">201</td><td class="num">102</td><td class="num">50.7%</td><td class="num">$8,416</td></tr><tr><td>Month-to-month, Fiber optic, Bank transfer (automatic)</td><td class="num">327</td><td class="num">149</td><td class="num">45.6%</td><td class="num">$13,160</td></tr><tr><td>Month-to-month, Fiber optic, Credit card (automatic)</td><td class="num">293</td><td class="num">122</td><td class="num">41.6%</td><td class="num">$10,722</td></tr><tr><td>Month-to-month, DSL, Electronic check</td><td class="num">474</td><td class="num">192</td><td class="num">40.5%</td><td class="num">$9,454</td></tr><tr><td>Month-to-month, DSL, Mailed check</td><td class="num">367</td><td class="num">113</td><td class="num">30.8%</td><td class="num">$5,521</td></tr><tr><td>Month-to-month, No, Mailed check</td><td class="num">325</td><td class="num">67</td><td class="num">20.6%</td><td class="num">$1,359</td></tr></tbody></table>
+<p>2,602 customers sit in segments running at more than half again
+the average churn rate. That is the list the retention budget should start with.</p>
+
+<h2>3. The model</h2>
+<p>A logistic regression on the cleaned columns: contract, internet service, payment
+method, the add-on services, billing, household, whether the customer is a senior,
+and three numbers: months as a customer, monthly charge and total charges. The
+outcome is never a feature. The data is split 5,282 customers to fit
+and 1,761 held back to judge, and the split is stratified so the churn
+rate is the same on both sides.</p>
+<p>Ranking quality is 0.845 AUC on the held-out customers, and
+0.844 across five-fold cross-validation on the full file. Both
+numbers are close, which is the check that the held-out figure is not a lucky split.
+An AUC of 1.0 would mean perfect ranking; 0.5 means the model cannot tell customers
+apart at all.</p>
+<figure class="half"><img src="../charts/chart_05_roc.png" alt="chart_05_roc.png"><figcaption>Figure 5: True positive against false positive rate on the held-out customers.</figcaption></figure>
+
+<h3>Reading the ranking</h3>
+<p>The model's ranking is only useful if risk concentrates at the top. Sort the
+held-out customers by predicted risk and split them into ten equal groups: the
+riskiest decile churns at 72.9%, the safest at
+0.6%. The top two deciles hold
+50.3% of everyone who churned.</p>
+<table><thead><tr><th>Group</th><th class="num">Customers</th><th class="num">Churned</th>
+<th class="num">Churn rate</th><th class="num">Churners caught so far</th></tr></thead>
+<tbody><tr><td>decile 1</td><td class="num">177</td><td class="num">129</td><td class="num">72.9%</td><td class="num">27.6%</td></tr><tr><td>decile 2</td><td class="num">176</td><td class="num">106</td><td class="num">60.2%</td><td class="num">50.3%</td></tr><tr><td>decile 3</td><td class="num">176</td><td class="num">75</td><td class="num">42.6%</td><td class="num">66.4%</td></tr><tr><td>decile 4</td><td class="num">176</td><td class="num">57</td><td class="num">32.4%</td><td class="num">78.6%</td></tr><tr><td>decile 5</td><td class="num">176</td><td class="num">43</td><td class="num">24.4%</td><td class="num">87.8%</td></tr></tbody></table>
+<figure class=""><img src="../charts/chart_07_deciles.png" alt="chart_07_deciles.png"><figcaption>Figure 6: Churn rate per risk decile, with the cumulative share of churners caught.</figcaption></figure>
+
+<h3>What the model weighs</h3>
+<p>The coefficients are on the log-odds scale, so the sign and the size matter more
+than the exact value. Pushing risk up: internet Fiber optic (2.40x), total charges (1.72x), PaperlessBilling Yes (1.52x). Pulling it down: contract Two year (0.28x), months as a customer (0.29x), internet No (0.32x).
+Odds ratios are relative to the reference category of each column, which is why a
+contract effect reads as a reduction rather than a baseline.</p>
+<figure class=""><img src="../charts/chart_06_coefficients.png" alt="chart_06_coefficients.png"><figcaption>Figure 7: Strongest coefficients in the fitted model.</figcaption></figure>
+
+<h2>4. What retention is worth</h2>
+<p>Ranking customers is free. Contacting them is not, so the model has to be turned
+into money with assumptions that a reader can argue with. These are the ones used
+here:</p>
+<table><thead><tr><th>Assumption</th><th class="num">Value</th><th>Why</th></tr></thead><tbody>
+<tr><td>Offer</td><td class="num">1 month free</td><td>costs one month of that customer's charges</td></tr>
+<tr><td>Horizon if saved</td><td class="num">12 months</td><td>shorter than the median tenure of 29 months, so the estimate is cautious</td></tr>
+<tr><td>Share who accept and stay</td><td class="num">30%</td><td>a planning number, not a measurement from this file</td></tr>
+<tr><td>Break-even acceptance</td><td class="num">8.3%</td><td>below this the campaign loses money</td></tr>
+<tr><td>Revenue as margin</td><td class="num">yes</td><td>the file has no cost column; read the result as revenue, not profit</td></tr>
+</tbody></table>
+
+<p>Contact the top 20.0% of the held-out sample, 352
+customers, and compare it with the same number of customers picked at random.</p>
+<table><thead><tr><th></th><th class="num">Model top 20.0%</th><th class="num">Random 20.0%</th></tr></thead>
+<tbody><tr><td>customers contacted</td><td class="num">352</td><td class="num">352</td></tr><tr><td>monthly revenue they bring in</td><td class="num">$28,818</td><td class="num">$21,768</td></tr><tr><td>average monthly charge</td><td class="num">$81.87</td><td class="num">$61.84</td></tr><tr><td>what the offer costs</td><td class="num">$28,818</td><td class="num">$21,768</td></tr><tr><td>expected revenue kept</td><td class="num">$103,745</td><td class="num">$78,364</td></tr><tr><td>net value</td><td class="num">$74,927</td><td class="num">$56,596</td></tr><tr><td>churners reached</td><td class="num">234</td><td class="num">94</td></tr><tr><td>share of all churners reached</td><td class="num">50.1%</td><td class="num">20.1%</td></tr></tbody></table>
+<p>The two lists cost different amounts to run, because the model's list holds
+higher-value customers: average monthly charge $81.87
+against $61.84. Net value is the line to
+compare: $74,927 against $56,596,
+a difference of $18,330 for the same number of offers. The
+return per dollar spent is the same in both columns, which is the honest version of
+the story: the model does not make each offer more profitable, it finds more of the
+customers who were going to leave.</p>
+<figure class="wide"><img src="../charts/chart_08_money.png" alt="chart_08_money.png"><figcaption>Figure 8: Expected net value and campaign cost for the same number of offers.</figcaption></figure>
+
+<div class="note"><b>What the number is not.</b> It is revenue kept, on an assumed
+acceptance rate, for one held-out sample of 1,761 customers.
+The break-even line is what makes the plan defensible: at a
+30% acceptance rate the campaign pays for itself, below
+8.3% it does not. Run the same offers without the
+model and the campaign still earns $56,596; the model's
+contribution is the $18,330 gap.</div>
+
+<h2>5. What to do with this</h2>
+<ul>
+<li>Start with the 2,602 customers in segments running above
+39.8% churn. The largest group inside that list is
+1,307 customers on a month-to-month contract, fiber optic
+internet and electronic check payment; 60.4% of them left
+and they pay $87.18 a
+month on average.</li>
+<li>Move electronic check payers to automatic payment. It costs nothing to offer and
+the churn gap against automatic credit card is
+30.1 points.</li>
+<li>Treat the first six months as the retention window. 784
+of the 1,869 churners in the file left inside it.</li>
+<li>Sell a contract to month-to-month customers, not a discount. The two-year group
+churns at 2.8% and the gap to month-to-month is
+39.9 points.</li>
+<li>Score the base monthly and re-fit quarterly. The model is a ranking tool; the
+coefficients say what to fix, not who to blame.</li>
+</ul>
+
+<h2>6. Limits</h2>
+<ul>
+<li>7,043 customers from one telecom, one snapshot. The churn rates are
+that company's, not a market average.</li>
+<li>The file records whether a customer left, not why. Nothing here separates price
+from service quality from a competitor's offer.</li>
+<li>No cost column, so every money figure is revenue. Margin would lower them.</li>
+<li>The 30% acceptance rate is an assumption. The
+break-even figure is the part of the calculation that does not depend on it.</li>
+<li>The model is a logistic regression on 14 columns. A tree ensemble
+would rank slightly better and explain less; for a retention list that a team has to
+act on, the readable model earns its place. The gap is small enough that the choice
+is a judgement, not a finding.</li>
+</ul>
+
+<h2>Files and how to run it</h2>
+<pre style="font-size:8.5pt; line-height:1.45; background:#f7f5ee; padding:10px 12px;">pip install -r requirements.txt
+python download_data.py      # fetches the CSV into data/
+python analysis.py           # cleans, fits, prices the campaign, writes charts and output/summary.json
+python build_report.py       # writes report/churn_report.html and .pdf
+pytest -q                    # tests for the cleaning rules, the model and the money maths</pre>
+<p class="meta">Every number in this report is read from output/summary.json, which
+analysis.py writes. The cleaning rules live in cleaning.py, the model in model.py,
+and the campaign arithmetic in value.py, each with tests in tests/.</p>
+
+</body></html>
