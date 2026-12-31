@@ -75,17 +75,20 @@ def rate_table(df: pd.DataFrame, column: str) -> pd.DataFrame:
 
 def segment_table(df: pd.DataFrame, min_customers: int = 200) -> pd.DataFrame:
     """Contract x internet x payment, the three things a customer can be moved on."""
+    frame = df.copy()
+    frame["_revenue_lost"] = frame["monthly_charges"].where(frame["churn"] == "Yes", 0.0)
     table = (
-        df.groupby(["Contract", "InternetService", "PaymentMethod"], observed=True)
+        frame.groupby(["Contract", "InternetService", "PaymentMethod"], observed=True)
         .agg(
             customers=("customerID", "size"),
             churners=("churn", lambda s: int((s == "Yes").sum())),
             monthly_revenue=("monthly_charges", "sum"),
+            monthly_revenue_lost=("_revenue_lost", "sum"),
         )
         .reset_index()
     )
     table["churn_rate_pct"] = (table["churners"] / table["customers"] * 100).round(1)
-    table["monthly_revenue_lost"] = (table["monthly_revenue"] * table["churn_rate_pct"] / 100).round(0)
+    table["monthly_revenue_lost"] = table["monthly_revenue_lost"].round(0)
     table = table[table["customers"] >= min_customers]
     table = table.sort_values(["churn_rate_pct", "customers"], ascending=[False, False])
     return table.reset_index(drop=True)
@@ -253,6 +256,7 @@ def build_summary() -> dict:
             "auc_cv_mean": round(cv, 3),
             "at_half": model.metrics_at(y_test, proba, 0.5),
             "at_top20": model.metrics_at(y_test, proba, model.threshold_at_depth(proba, 0.2)),
+            "numeric_sd": {c: round(float(X_train[c].std()), 1) for c in model.NUMERIC},
             "top_decile_churn_rate_pct": float(deciles.iloc[0]["churn_rate_pct"]),
             "top_two_deciles_capture_pct": float(deciles.iloc[1]["cumulative_capture_pct"]),
         },
