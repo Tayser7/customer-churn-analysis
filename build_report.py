@@ -160,11 +160,15 @@ def build_html() -> str:
                                               money(c["random"]["monthly_revenue_at_risk"])]),
         row("average monthly charge", [money(c["targeted"]["average_monthly_charge"], 2),
                                        money(c["random"]["average_monthly_charge"], 2)]),
+        row("of whom would have left", [num(c["targeted"]["churners"]), num(c["random"]["churners"])]),
+        row("monthly revenue they would take with them",
+            [money(c["targeted"]["churner_monthly_revenue"]), money(c["random"]["churner_monthly_revenue"])]),
         row("what the offer costs", [money(c["targeted"]["campaign_cost"]), money(c["random"]["campaign_cost"])]),
         row("expected revenue kept", [money(c["targeted"]["expected_revenue_kept"]),
                                       money(c["random"]["expected_revenue_kept"])]),
+        row("return per dollar spent", [f'{c["targeted"]["return_per_dollar"]:.2f}x',
+                                        f'{c["random"]["return_per_dollar"]:.2f}x']),
         row("net value", [money(c["targeted"]["net_value"]), money(c["random"]["net_value"])]),
-        row("churners reached", [num(c["churners_caught_targeted"]), num(c["churners_caught_random"])]),
         row("share of all churners reached", [pct(c["capture_targeted_pct"]), pct(c["capture_random_pct"])]),
     ])
 
@@ -307,7 +311,8 @@ here:</p>
 <tr><td>Offer</td><td class="num">{num(a['offer_months'])} month free</td><td>costs one month of that customer's charges</td></tr>
 <tr><td>Horizon if saved</td><td class="num">{num(a['horizon_months'])} months</td><td>shorter than the median tenure of {num(k['median_tenure_months'])} months, so the estimate is cautious</td></tr>
 <tr><td>Share who accept and stay</td><td class="num">{pct(a['success_rate'] * 100, 0)}</td><td>a planning number, not a measurement from this file</td></tr>
-<tr><td>Break-even acceptance</td><td class="num">{pct(a['break_even_success_rate_pct'])}</td><td>below this the campaign loses money</td></tr>
+<tr><td>Break-even acceptance, model list</td><td class="num">{pct(c['targeted']['break_even_success_rate_pct'])}</td><td>below this the campaign loses money</td></tr>
+<tr><td>Break-even acceptance, random list</td><td class="num">{pct(c['random']['break_even_success_rate_pct'])}</td><td>the same offers with no model</td></tr>
 <tr><td>Revenue as margin</td><td class="num">yes</td><td>the file has no cost column; read the result as revenue, not profit</td></tr>
 </tbody></table>
 
@@ -315,23 +320,28 @@ here:</p>
 customers, and compare it with the same number of customers picked at random.</p>
 <table><thead><tr><th></th><th class="num">Model top {pct(c['depth_pct'])}</th><th class="num">Random {pct(c['depth_pct'])}</th></tr></thead>
 <tbody>{money_rows}</tbody></table>
-<p>The two lists cost different amounts to run, because the model's list holds
-higher-value customers: average monthly charge {money(c['targeted']['average_monthly_charge'], 2)}
-against {money(c['random']['average_monthly_charge'], 2)}. Net value is the line to
-compare: {money(c['targeted']['net_value'])} against {money(c['random']['net_value'])},
-a difference of {money(c['net_gain_vs_random'])} for the same number of offers. The
-return per dollar spent is the same in both columns, which is the honest version of
-the story: the model does not make each offer more profitable, it finds more of the
-customers who were going to leave.</p>
+<p>Only the customers who would have left can be saved, so the saved revenue is
+counted on those rows alone; the free month is paid for every customer contacted.
+The two lists therefore hold the same number of customers and cost different amounts,
+because the model's list carries higher bills: average monthly charge
+{money(c['targeted']['average_monthly_charge'], 2)} against
+{money(c['random']['average_monthly_charge'], 2)}, and
+{num(c['targeted']['churners'])} of the model's list would have left against
+{num(c['random']['churners'])} of the random one. Net value is the line to compare:
+{money(c['targeted']['net_value'])} against {money(c['random']['net_value'])}, a
+difference of {money(c['net_gain_vs_random'])} for the same number of offers, and a
+return of {c['targeted']['return_per_dollar']:.2f}x per dollar against
+{c['random']['return_per_dollar']:.2f}x.</p>
 {figure('chart_08_money.png', 8, 'Expected net value and campaign cost for the same number of offers.', 'wide')}
 
 <div class="note"><b>What the number is not.</b> It is revenue kept, on an assumed
 acceptance rate, for one held-out sample of {num(c['customers_in_sample'])} customers.
-The break-even line is what makes the plan defensible: at a
-{pct(a['success_rate'] * 100, 0)} acceptance rate the campaign pays for itself, below
-{pct(a['break_even_success_rate_pct'])} it does not. Run the same offers without the
-model and the campaign still earns {money(c['random']['net_value'])}; the model's
-contribution is the {money(c['net_gain_vs_random'])} gap.</div>
+The break-even line is what makes the plan defensible: the model's list needs
+{pct(c['targeted']['break_even_success_rate_pct'])} acceptance to pay for itself and
+the random list needs {pct(c['random']['break_even_success_rate_pct'])}, so at the
+{pct(a['success_rate'] * 100, 0)} assumed rate one list pays and the other does not.
+That difference is the model's contribution: {money(c['net_gain_vs_random'])} for the
+same number of offers.</div>
 
 <h2>5. What to do with this</h2>
 <ul>
