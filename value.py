@@ -37,18 +37,34 @@ def break_even_success_rate(horizon_months: float = HORIZON_MONTHS,
 
 def campaign(targeted: pd.DataFrame, success_rate: float = SUCCESS_RATE,
              horizon_months: float = HORIZON_MONTHS, offer_months: float = OFFER_MONTHS) -> dict:
-    """Cost, expected saved revenue and net value for one list of customers."""
+    """Cost, expected saved revenue and net value for one list of customers.
+
+    Only the customers in the list who would have left can be saved. Everyone on
+    the list costs the free month, but crediting the whole list with kept revenue
+    would count loyal customers as revenue the offer recovered, which it never
+    could have lost.
+    """
     charges = targeted["monthly_charges"].astype(float)
+    if "churned" in targeted.columns:
+        churned = targeted["churned"].astype(bool)
+    else:
+        churned = pd.Series(False, index=targeted.index)
     cost = float(charges.sum() * offer_months)
-    expected_saved = float(charges.sum() * horizon_months * success_rate)
+    at_risk = float(charges[churned].sum())
+    expected_saved = at_risk * horizon_months * success_rate
     return {
         "customers": int(len(targeted)),
+        "churners": int(churned.sum()),
         "monthly_revenue_at_risk": round(float(charges.sum()), 2),
         "average_monthly_charge": round(float(charges.mean()), 2),
+        "churner_monthly_revenue": round(at_risk, 2),
         "campaign_cost": round(cost, 2),
         "expected_revenue_kept": round(expected_saved, 2),
         "net_value": round(expected_saved - cost, 2),
         "return_per_dollar": round((expected_saved - cost) / cost, 2) if cost else float("nan"),
+        "break_even_success_rate_pct": (
+            round(cost / (at_risk * horizon_months) * 100, 1) if at_risk else float("nan")
+        ),
     }
 
 
@@ -59,9 +75,9 @@ def compare_strategies(df: pd.DataFrame, y_true: pd.Series, proba: np.ndarray,
     frame["proba"] = proba
     frame["churned"] = y_true.values
 
-    ranked = frame.sort_values("proba", ascending=False)
-    n = int(len(frame) * depth)
-    targeted = ranked.head(n)
+    cut = float(np.quantile(proba, 1 - depth))
+    targeted = frame[frame["proba"] >= cut]
+    n = int(len(targeted))
     rng = np.random.default_rng(seed)
     random_pick = frame.sample(n=n, random_state=int(rng.integers(0, 10_000)))
 
@@ -87,7 +103,7 @@ def compare_strategies(df: pd.DataFrame, y_true: pd.Series, proba: np.ndarray,
             "offer_months": OFFER_MONTHS,
             "horizon_months": HORIZON_MONTHS,
             "success_rate": SUCCESS_RATE,
-            "break_even_success_rate_pct": round(break_even_success_rate(), 1),
+            "break_even_success_rate_one_customer_pct": round(break_even_success_rate(), 1),
             "revenue_used_as_margin": True,
         },
     }
