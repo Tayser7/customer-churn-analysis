@@ -125,7 +125,7 @@ mailed check holds 252 and
 cannot look like a finding.</p>
 <table><thead><tr><th>Contract, internet, payment</th><th class="num">Customers</th><th class="num">Churned</th>
 <th class="num">Churn rate</th><th class="num">Monthly revenue lost</th></tr></thead>
-<tbody><tr><td>Month-to-month, Fiber optic, Electronic check</td><td class="num">1,307</td><td class="num">789</td><td class="num">60.4%</td><td class="num">$68,825</td></tr><tr><td>Month-to-month, Fiber optic, Mailed check</td><td class="num">201</td><td class="num">102</td><td class="num">50.7%</td><td class="num">$8,416</td></tr><tr><td>Month-to-month, Fiber optic, Bank transfer (automatic)</td><td class="num">327</td><td class="num">149</td><td class="num">45.6%</td><td class="num">$13,160</td></tr><tr><td>Month-to-month, Fiber optic, Credit card (automatic)</td><td class="num">293</td><td class="num">122</td><td class="num">41.6%</td><td class="num">$10,722</td></tr><tr><td>Month-to-month, DSL, Electronic check</td><td class="num">474</td><td class="num">192</td><td class="num">40.5%</td><td class="num">$9,454</td></tr><tr><td>Month-to-month, DSL, Mailed check</td><td class="num">367</td><td class="num">113</td><td class="num">30.8%</td><td class="num">$5,521</td></tr><tr><td>Month-to-month, No, Mailed check</td><td class="num">325</td><td class="num">67</td><td class="num">20.6%</td><td class="num">$1,359</td></tr></tbody></table>
+<tbody><tr><td>Month-to-month, Fiber optic, Electronic check</td><td class="num">1,307</td><td class="num">789</td><td class="num">60.4%</td><td class="num">$68,282</td></tr><tr><td>Month-to-month, Fiber optic, Mailed check</td><td class="num">201</td><td class="num">102</td><td class="num">50.7%</td><td class="num">$8,407</td></tr><tr><td>Month-to-month, Fiber optic, Bank transfer (automatic)</td><td class="num">327</td><td class="num">149</td><td class="num">45.6%</td><td class="num">$13,062</td></tr><tr><td>Month-to-month, Fiber optic, Credit card (automatic)</td><td class="num">293</td><td class="num">122</td><td class="num">41.6%</td><td class="num">$10,731</td></tr><tr><td>Month-to-month, DSL, Electronic check</td><td class="num">474</td><td class="num">192</td><td class="num">40.5%</td><td class="num">$8,776</td></tr><tr><td>Month-to-month, DSL, Mailed check</td><td class="num">367</td><td class="num">113</td><td class="num">30.8%</td><td class="num">$5,292</td></tr><tr><td>Month-to-month, No, Mailed check</td><td class="num">325</td><td class="num">67</td><td class="num">20.6%</td><td class="num">$1,345</td></tr></tbody></table>
 <p>2,602 customers sit in segments running at more than half again
 the average churn rate. That is the list the retention budget should start with.</p>
 
@@ -169,31 +169,37 @@ here:</p>
 <tr><td>Offer</td><td class="num">1 month free</td><td>costs one month of that customer's charges</td></tr>
 <tr><td>Horizon if saved</td><td class="num">12 months</td><td>shorter than the median tenure of 29 months, so the estimate is cautious</td></tr>
 <tr><td>Share who accept and stay</td><td class="num">30%</td><td>a planning number, not a measurement from this file</td></tr>
-<tr><td>Break-even acceptance</td><td class="num">8.3%</td><td>below this the campaign loses money</td></tr>
+<tr><td>Break-even acceptance, model list</td><td class="num">12.6%</td><td>below this the campaign loses money</td></tr>
+<tr><td>Break-even acceptance, random list</td><td class="num">27.4%</td><td>the same offers with no model</td></tr>
 <tr><td>Revenue as margin</td><td class="num">yes</td><td>the file has no cost column; read the result as revenue, not profit</td></tr>
 </tbody></table>
 
-<p>Contact the top 20.0% of the held-out sample, 352
+<p>Contact the top 20.0% of the held-out sample, 353
 customers, and compare it with the same number of customers picked at random.</p>
 <table><thead><tr><th></th><th class="num">Model top 20.0%</th><th class="num">Random 20.0%</th></tr></thead>
-<tbody><tr><td>customers contacted</td><td class="num">352</td><td class="num">352</td></tr><tr><td>monthly revenue they bring in</td><td class="num">$28,818</td><td class="num">$21,768</td></tr><tr><td>average monthly charge</td><td class="num">$81.87</td><td class="num">$61.84</td></tr><tr><td>what the offer costs</td><td class="num">$28,818</td><td class="num">$21,768</td></tr><tr><td>expected revenue kept</td><td class="num">$103,745</td><td class="num">$78,364</td></tr><tr><td>net value</td><td class="num">$74,927</td><td class="num">$56,596</td></tr><tr><td>churners reached</td><td class="num">234</td><td class="num">94</td></tr><tr><td>share of all churners reached</td><td class="num">50.1%</td><td class="num">20.1%</td></tr></tbody></table>
-<p>The two lists cost different amounts to run, because the model's list holds
-higher-value customers: average monthly charge $81.87
-against $61.84. Net value is the line to
-compare: $74,927 against $56,596,
-a difference of $18,330 for the same number of offers. The
-return per dollar spent is the same in both columns, which is the honest version of
-the story: the model does not make each offer more profitable, it finds more of the
-customers who were going to leave.</p>
+<tbody><tr><td>customers contacted</td><td class="num">353</td><td class="num">353</td></tr><tr><td>monthly revenue they bring in</td><td class="num">$28,892</td><td class="num">$21,838</td></tr><tr><td>average monthly charge</td><td class="num">$81.85</td><td class="num">$61.86</td></tr><tr><td>of whom would have left</td><td class="num">235</td><td class="num">94</td></tr><tr><td>monthly revenue they would take with them</td><td class="num">$19,114</td><td class="num">$6,637</td></tr><tr><td>what the offer costs</td><td class="num">$28,892</td><td class="num">$21,838</td></tr><tr><td>expected revenue kept</td><td class="num">$68,812</td><td class="num">$23,892</td></tr><tr><td>return per dollar spent</td><td class="num">1.38x</td><td class="num">0.09x</td></tr><tr><td>net value</td><td class="num">$39,920</td><td class="num">$2,054</td></tr><tr><td>share of all churners reached</td><td class="num">50.3%</td><td class="num">20.1%</td></tr></tbody></table>
+<p>Only the customers who would have left can be saved, so the saved revenue is
+counted on those rows alone; the free month is paid for every customer contacted.
+The two lists therefore hold the same number of customers and cost different amounts,
+because the model's list carries higher bills: average monthly charge
+$81.85 against
+$61.86, and
+235 of the model's list would have left against
+94 of the random one. Net value is the line to compare:
+$39,920 against $2,054, a
+difference of $37,866 for the same number of offers, and a
+return of 1.38x per dollar against
+0.09x.</p>
 <figure class="wide"><img src="../charts/chart_08_money.png" alt="chart_08_money.png"><figcaption>Figure 8: Expected net value and campaign cost for the same number of offers.</figcaption></figure>
 
 <div class="note"><b>What the number is not.</b> It is revenue kept, on an assumed
 acceptance rate, for one held-out sample of 1,761 customers.
-The break-even line is what makes the plan defensible: at a
-30% acceptance rate the campaign pays for itself, below
-8.3% it does not. Run the same offers without the
-model and the campaign still earns $56,596; the model's
-contribution is the $18,330 gap.</div>
+The break-even line is what makes the plan defensible: the model's list needs
+12.6% acceptance to pay for itself and
+the random list needs 27.4%, so at the
+30% assumed rate one list pays and the other does not.
+That difference is the model's contribution: $37,866 for the
+same number of offers.</div>
 
 <h2>5. What to do with this</h2>
 <ul>
